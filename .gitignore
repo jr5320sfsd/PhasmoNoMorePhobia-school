@@ -1,37 +1,75 @@
-# Virtual environment
+# ==========================
+# Python virtual environments
+# ==========================
+
 .venv/
 venv/
 env/
+ENV/
 
+# ==========================
 # Python cache files
+# ==========================
+
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyo
 
-# Build files
+# ==========================
+# Python build files
+# ==========================
+
 build/
 dist/
 *.egg-info/
+.eggs/
 
+# ==========================
 # VS Code
+# ==========================
+
 .vscode/
 
-# Environment variables and secrets
+# ==========================
+# Environment variables
+# ==========================
+
 .env
 .env.*
 
-# Logs
+# ==========================
+# Logs and debugging
+# ==========================
+
 *.log
 logs/
-
-# Local application settings
-data/settings.json
-
-# Memory dumps and debugging files
 *.dmp
 *.dump
 
+# ==========================
+# Local application data
+# ==========================
+
+data/settings.json
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# ==========================
+# Temporary files
+# ==========================
+
+*.tmp
+*.bak
+*.swp
+*.swo
+~$*
+
+# ==========================
 # Operating system files
+# ==========================
+
 .DS_Store
 Thumbs.db
 desktop.ini
