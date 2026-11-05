@@ -1,13 +1,12 @@
-import tkinter as tk
-from tkinter import messagebox
+import os
+import webview
 
-from ui.windows.launcher_window import LauncherWindow
+from app.api import API
 
 
 class Application:
     def __init__(self):
-        self.root = tk.Tk()
-        self.root.withdraw()
+        self.api = API(self)
 
         self.launcher = None
         self.overlay = None
@@ -15,39 +14,43 @@ class Application:
 
         self.view_mode = "Simple"
 
-        self.open_launcher()
-
     def open_launcher(self):
-        if self.launcher is not None:
-            if self.launcher.window.winfo_exists():
-                self.launcher.window.lift()
-                self.launcher.window.focus_force()
-                return
+        frontend_path = os.path.abspath(
+            "frontend/launcher/index.html"
+        )
 
-        self.launcher = LauncherWindow(
-            master=self.root,
-            on_launch=self.launch_overlay,
-            on_settings=self.open_settings,
-            on_view_mode_change=self.change_view_mode
+        self.launcher = webview.create_window(
+            title="PhasmoNoMorePhobia",
+            url=frontend_path,
+            js_api=self.api,
+            width=400,
+            height=500,
+            resizable=False,
+            background_color="#373737"
         )
 
     def launch_overlay(self):
-        # We'll connect this to the real overlay window next.
-        messagebox.showinfo(
-            "Launch",
-            "The overlay launch function is working!"
-        )
+        print("Launching overlay...")
+
+        # Connect your actual overlay functionality here.
+
+        return True
 
     def open_settings(self):
-        # We'll connect this to the real settings window next.
-        messagebox.showinfo(
-            "Settings",
-            "The settings function is working!"
-        )
+        print("Opening settings...")
+
+        # Connect your settings window here.
+
+        return True
 
     def change_view_mode(self, mode):
         self.view_mode = mode
+
         print(f"View mode changed to: {mode}")
 
+        return True
+
     def run(self):
-        self.root.mainloop()
+        self.open_launcher()
+
+        webview.start(debug=True)
