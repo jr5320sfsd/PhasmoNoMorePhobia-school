@@ -1,5 +1,6 @@
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QMainWindow,
     QWidget,
@@ -9,6 +10,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QComboBox,
     QMessageBox,
+    QFrame,
 )
 
 from phasmonomorephobia.launcher.controller import GameController
@@ -96,6 +98,29 @@ class LauncherWindow(QMainWindow):
             self.view_selector,
             alignment=Qt.AlignmentFlag.AlignHCenter
         )
+
+        # View Mode hover message
+        self.view_tooltip = QFrame(self)
+        self.view_tooltip.setWindowFlags(
+            Qt.WindowType.ToolTip
+            | Qt.WindowType.FramelessWindowHint
+        )
+
+        self.view_tooltip.setObjectName("ViewTooltip")
+        self.view_tooltip.hide()
+
+        tooltip_layout = QVBoxLayout(self.view_tooltip)
+        tooltip_layout.setContentsMargins(10, 6, 10, 6)
+
+        self.view_tooltip_label = QLabel(
+            "To edit view mode, close overlay"
+        )
+
+        self.view_tooltip_label.setObjectName("ViewTooltipLabel")
+        tooltip_layout.addWidget(self.view_tooltip_label)
+
+        self.view_tooltip.adjustSize()
+        self.view_selector.installEventFilter(self)
 
         self.status_label = QLabel("Ready")
         self.status_label.setObjectName("StatusLabel")
@@ -253,6 +278,18 @@ class LauncherWindow(QMainWindow):
                 font-size: 10pt;
             }
 
+            QFrame#ViewTooltip {
+                background-color: #202020;
+                border: 1px solid #A000D8;
+                border-radius: 6px;
+            }
+
+            QLabel#ViewTooltipLabel {
+                color: white;
+                font-size: 10pt;
+                font-weight: bold;
+            }
+
         """)
     # --------------------------------------------------
     # GAME CONTROL
@@ -273,6 +310,8 @@ class LauncherWindow(QMainWindow):
             self.launch_button.style().unpolish(self.launch_button)
             self.launch_button.style().polish(self.launch_button)
             self.launch_button.update()
+
+            self.view_tooltip.hide()
             return
 
         # Otherwise, launch or attach to Phasmophobia
@@ -322,3 +361,27 @@ class LauncherWindow(QMainWindow):
         self.launch_button.style().unpolish(self.launch_button)
         self.launch_button.style().polish(self.launch_button)
         self.launch_button.update()
+
+    def eventFilter(self, watched, event):
+        if watched == self.view_selector and self.overlay_active:
+
+            if event.type() == event.Type.Enter:
+                self.view_tooltip.show()
+                self.update_tooltip_position()
+
+            elif event.type() == event.Type.Leave:
+                self.view_tooltip.hide()
+
+            elif event.type() == event.Type.MouseMove:
+                self.update_tooltip_position()
+
+        return super().eventFilter(watched, event)
+
+
+    def update_tooltip_position(self):
+        cursor_position = QCursor.pos()
+
+        self.view_tooltip.move(
+            cursor_position.x() + 15,
+            cursor_position.y() + 15
+        )
