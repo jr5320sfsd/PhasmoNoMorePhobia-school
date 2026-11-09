@@ -35,6 +35,7 @@ class LauncherWindow(QMainWindow):
 
         # Initialize the overlay 
         self.overlay_manager = OverlayManager()
+        self.overlay_active = False
 
         # Initialize the interface
         self.init_ui()
@@ -65,6 +66,7 @@ class LauncherWindow(QMainWindow):
         self.launch_button.setObjectName("LaunchButton")
         self.launch_button.setFixedSize(128, 62)
         self.launch_button.clicked.connect(self.launch_game)
+        self.launch_button.setProperty("mode", "launch")
 
         main_layout.addWidget(
             self.launch_button,
@@ -141,7 +143,7 @@ class LauncherWindow(QMainWindow):
                 color: white;
             }
 
-            QPushButton#LaunchButton {
+            QPushButton#LaunchButton[mode="launch"] {
                 background-color: qlineargradient(
                     x1: 0, y1: 0,
                     x2: 1, y2: 1,
@@ -155,17 +157,31 @@ class LauncherWindow(QMainWindow):
 
                 border: 2px solid #E04AFF;
                 border-radius: 10px;
+                padding: 5px;
+            }
 
+            QPushButton#LaunchButton[mode="close"] {
+                background-color: qlineargradient(
+                    x1: 0, y1: 0,
+                    x2: 1, y2: 1,
+                    stop: 0 #FF3333,
+                    stop: 1 #B00000
+                );
+
+                color: white;
+                font-size: 18pt;
+                font-weight: bold;
+
+                border: 2px solid #FF6666;
+                border-radius: 10px;
                 padding: 5px;
             }
 
             QPushButton#LaunchButton:hover {
-                background-color: #D52BFF;
-                border: 2px solid #F080FF;
+                border: 2px solid white;
             }
 
             QPushButton#LaunchButton:pressed {
-                background-color: #8500B5;
                 padding-top: 8px;
             }
 
@@ -229,11 +245,26 @@ class LauncherWindow(QMainWindow):
     # --------------------------------------------------
 
     def launch_game(self):
+        # If the overlay is already active, close it
+        if self.overlay_active:
+
+            self.overlay_manager.stop()
+
+            self.overlay_active = False
+
+            self.launch_button.setText("LAUNCH")
+            self.status_label.setText("Overlay closed")
+            self.launch_button.setProperty("mode", "launch")
+            self.launch_button.style().unpolish(self.launch_button)
+            self.launch_button.style().polish(self.launch_button)
+            self.launch_button.update()
+            return
+
+        # Otherwise, launch or attach to Phasmophobia
         self.launch_button.setEnabled(False)
         self.status_label.setText("Checking Phasmophobia...")
 
         self.game_controller.start_or_attach()
-
 
     def update_status(self, message):
         self.status_label.setText(message)
@@ -241,7 +272,11 @@ class LauncherWindow(QMainWindow):
 
     def show_error(self, message):
         self.launch_button.setEnabled(True)
+        self.launch_button.setText("LAUNCH")
+
         self.status_label.setText("Launch failed")
+
+        self.overlay_active = False
 
         QMessageBox.critical(
             self,
@@ -256,9 +291,18 @@ class LauncherWindow(QMainWindow):
     def on_game_ready(self, process_id):
         self.launch_button.setEnabled(True)
 
+        # Update launcher status
         self.status_label.setText(
-            f"Overlay launched! Proceed to game! (PID: {process_id})"
+            f"Attached and Ready! (PID: {process_id})"
         )
 
         # Attach the overlay to Phasmophobia
         self.overlay_manager.attach_to_game(process_id)
+
+        # Update button state
+        self.overlay_active = True
+        self.launch_button.setText("CLOSE")
+        self.launch_button.setProperty("mode", "close")
+        self.launch_button.style().unpolish(self.launch_button)
+        self.launch_button.style().polish(self.launch_button)
+        self.launch_button.update()
