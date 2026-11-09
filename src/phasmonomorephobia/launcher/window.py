@@ -215,6 +215,20 @@ class LauncherWindow(QMainWindow):
                 selection-color: white;
             }
 
+            QComboBox#ViewSelector:disabled {
+                background-color: #C8C8C8;
+                color: #888888;
+                border: 1px solid #444444;
+            }
+
+            QComboBox#ViewSelector:disabled::drop-down {
+                background-color: #C8C8C8;
+            }
+
+            QComboBox#ViewSelector:disabled::down-arrow {
+                opacity: 0.3;
+            }
+
             QPushButton#SettingsButton {
                 background-color: #151515;
                 color: black;
@@ -251,6 +265,7 @@ class LauncherWindow(QMainWindow):
             self.overlay_manager.stop()
 
             self.overlay_active = False
+            self.view_selector.setEnabled(True)
 
             self.launch_button.setText("LAUNCH")
             self.status_label.setText("Overlay closed")
@@ -293,7 +308,7 @@ class LauncherWindow(QMainWindow):
 
         # Update launcher status
         self.status_label.setText(
-            f"Attached and Ready! (PID: {process_id})"
+            f"Overlay launched! Proceed to game! (PID: {process_id})"
         )
 
         # Attach the overlay to Phasmophobia
@@ -301,6 +316,7 @@ class LauncherWindow(QMainWindow):
 
         # Update button state
         self.overlay_active = True
+        self.view_selector.setEnabled(False)
         self.launch_button.setText("CLOSE")
         self.launch_button.setProperty("mode", "close")
         self.launch_button.style().unpolish(self.launch_button)
