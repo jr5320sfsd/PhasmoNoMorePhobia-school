@@ -8,7 +8,11 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QComboBox,
+    QMessageBox,
 )
+
+from phasmonomorephobia.launcher.controller import GameController
+from phasmonomorephobia.overlay.manager import OverlayManager
 
 
 class LauncherWindow(QMainWindow):
@@ -19,7 +23,18 @@ class LauncherWindow(QMainWindow):
         # Window configuration
         self.setWindowTitle("PhasmoNoMorePhobia")
         self.setMinimumSize(350, 290)
-        self.resize(450, 350)
+        self.resize(350, 290)
+
+        # Initialize the game controller
+        self.game_controller = GameController()
+
+        # Connect controller signals
+        self.game_controller.status_changed.connect(self.update_status)
+        self.game_controller.error_occurred.connect(self.show_error)
+        self.game_controller.game_ready.connect(self.on_game_ready)
+
+        # Initialize the overlay 
+        self.overlay_manager = OverlayManager()
 
         # Initialize the interface
         self.init_ui()
@@ -49,6 +64,7 @@ class LauncherWindow(QMainWindow):
         self.launch_button = QPushButton("LAUNCH")
         self.launch_button.setObjectName("LaunchButton")
         self.launch_button.setFixedSize(128, 62)
+        self.launch_button.clicked.connect(self.launch_game)
 
         main_layout.addWidget(
             self.launch_button,
@@ -78,6 +94,11 @@ class LauncherWindow(QMainWindow):
             self.view_selector,
             alignment=Qt.AlignmentFlag.AlignHCenter
         )
+
+        self.status_label = QLabel("Ready")
+        self.status_label.setObjectName("StatusLabel")
+        self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        main_layout.addWidget(self.status_label)
 
         # Add flexible space
         main_layout.addStretch(1)
@@ -197,4 +218,47 @@ class LauncherWindow(QMainWindow):
                 background-color: #202020;
             }
 
+            QLabel#StatusLabel {
+                color: #A4A9B5;
+                font-size: 10pt;
+            }
+
         """)
+    # --------------------------------------------------
+    # GAME CONTROL
+    # --------------------------------------------------
+
+    def launch_game(self):
+        self.launch_button.setEnabled(False)
+        self.status_label.setText("Checking Phasmophobia...")
+
+        self.game_controller.start_or_attach()
+
+
+    def update_status(self, message):
+        self.status_label.setText(message)
+
+
+    def show_error(self, message):
+        self.launch_button.setEnabled(True)
+        self.status_label.setText("Launch failed")
+
+        QMessageBox.critical(
+            self,
+            "PhasmoNoMorePhobia",
+            message
+        )
+
+    def closeEvent(self, event):
+        self.overlay_manager.stop()
+        event.accept()
+
+    def on_game_ready(self, process_id):
+        self.launch_button.setEnabled(True)
+
+        self.status_label.setText(
+            f"Overlay launched! Proceed to game! (PID: {process_id})"
+        )
+
+        # Attach the overlay to Phasmophobia
+        self.overlay_manager.attach_to_game(process_id)
