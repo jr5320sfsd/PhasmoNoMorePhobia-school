@@ -1,6 +1,6 @@
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCursor
+from PySide6.QtGui import QCursor, QPainterPath, QPen, QFont, QPainter
 from PySide6.QtWidgets import (
     QMainWindow,
     QWidget,
@@ -16,16 +16,51 @@ from PySide6.QtWidgets import (
 from phasmonomorephobia.launcher.controller import GameController
 from phasmonomorephobia.overlay.manager import OverlayManager
 
+class OutlinedLabel(QLabel):
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        path = QPainterPath()
+
+        font = self.font()
+        metrics = painter.fontMetrics()
+
+        text = self.text()
+
+        text_width = metrics.horizontalAdvance(text)
+        text_height = metrics.ascent()
+
+        x = (self.width() - text_width) / 2
+        y = (self.height() + text_height - metrics.descent()) / 2
+
+        path.addText(x, y, font, text)
+
+        # Draw black text outline
+        pen = QPen(Qt.GlobalColor.black)
+        pen.setWidth(4.5)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path)
+
+        # Draw white text fill
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(Qt.GlobalColor.white)
+        painter.drawPath(path)
 
 class LauncherWindow(QMainWindow):
-
     def __init__(self):
         super().__init__()
 
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+
         # Window configuration
-        self.setWindowTitle("PhasmoNoMorePhobia")
         self.setMinimumSize(350, 290)
         self.resize(350, 290)
+        self.drag_position = None
 
         # Initialize the game controller
         self.game_controller = GameController()
@@ -46,15 +81,39 @@ class LauncherWindow(QMainWindow):
 
         # Central widget
         central_widget = QWidget()
+        central_widget.setObjectName("CentralWidget")
         self.setCentralWidget(central_widget)
 
         # Main layout
         main_layout = QVBoxLayout(central_widget)
-        main_layout.setContentsMargins(20, 20, 12, 10)
+        main_layout.setContentsMargins(12,8,12,10)
         main_layout.setSpacing(12)
 
+        # Custom window controls
+        top_bar = QHBoxLayout()
+        top_bar.setSpacing(6)
+
+        top_bar.addStretch()
+
+        # Minimize button
+        self.minimize_button = QPushButton("−")
+        self.minimize_button.setObjectName("MinimizeButton")
+        self.minimize_button.setFixedSize(15, 15)
+        self.minimize_button.clicked.connect(self.showMinimized)
+
+        # Close button
+        self.close_button = QPushButton("×")
+        self.close_button.setObjectName("CloseButton")
+        self.close_button.setFixedSize(15, 15)
+        self.close_button.clicked.connect(self.close)
+
+        top_bar.addWidget(self.minimize_button)
+        top_bar.addWidget(self.close_button)
+
+        main_layout.addLayout(top_bar)
+
         # Application title
-        self.title_label = QLabel("PhasmoNoMorePhobia")
+        self.title_label = OutlinedLabel("PhasmoNoMorePhobia")
         self.title_label.setObjectName("Title")
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -154,7 +213,45 @@ class LauncherWindow(QMainWindow):
         self.setStyleSheet("""
 
             QMainWindow {
+                background-color: transparent;
+            }
+
+            QWidget#CentralWidget {
                 background-color: #303030;
+                border-radius: 16px;
+
+                border: 1px solid #A000D8;
+                border-radius: 16px;
+            }
+
+            QPushButton#MinimizeButton {
+                background-color: #FF642E;
+                color: white;
+
+                font-size: 11pt;
+                font-weight: bold;
+
+                border: none;
+                border-radius: 7px;
+            }
+
+            QPushButton#MinimizeButton:hover {
+                background-color: #FF8555;
+            }
+
+            QPushButton#CloseButton {
+                background-color: #FF1744;
+                color: #202020;
+
+                font-size: 11pt;
+                font-weight: bold;
+
+                border: none;
+                border-radius: 7px;
+            }
+
+            QPushButton#CloseButton:hover {
+                background-color: #FF526F;
             }
 
             QWidget {
@@ -385,3 +482,38 @@ class LauncherWindow(QMainWindow):
             cursor_position.x() + 15,
             cursor_position.y() + 15
         )
+    
+    def mousePressEvent(self, event):
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and event.position().y() <= 35
+            and event.position().x() < self.width() - 45
+        ):
+            self.drag_position = (
+                event.globalPosition().toPoint()
+                - self.frameGeometry().topLeft()
+            )
+
+            event.accept()
+            return
+
+        super().mousePressEvent(event)
+
+
+    def mouseMoveEvent(self, event):
+        if (
+            self.drag_position is not None
+            and event.buttons() & Qt.MouseButton.LeftButton
+        ):
+            self.move(
+                event.globalPosition().toPoint()
+                - self.drag_position
+            )
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+
+    def mouseReleaseEvent(self, event):
+        self.drag_position = None
+        super().mouseReleaseEvent(event)
