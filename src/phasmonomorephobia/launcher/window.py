@@ -1,5 +1,5 @@
 from pathlib import Path
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QEvent
 from PySide6.QtGui import QCursor, QPainterPath, QPen, QFont, QPainter, QIcon
 from PySide6.QtWidgets import (
     QMainWindow,
@@ -108,6 +108,7 @@ class LauncherWindow(QMainWindow):
         shadow.setColor(Qt.GlobalColor.black)
 
         self.minimize_button.setGraphicsEffect(shadow)
+        self.minimize_button.installEventFilter(self)
 
         # Close button
         self.close_button = QPushButton("×")
@@ -121,6 +122,7 @@ class LauncherWindow(QMainWindow):
         shadow.setColor(Qt.GlobalColor.black)
 
         self.close_button.setGraphicsEffect(shadow)
+        self.close_button.installEventFilter(self)
 
         top_bar.addWidget(self.minimize_button)
         top_bar.addWidget(self.close_button)
@@ -138,11 +140,22 @@ class LauncherWindow(QMainWindow):
         main_layout.addStretch(1)
 
         # Main launch button
-        self.launch_button = QPushButton("LAUNCH")
+        self.launch_button = QPushButton()
         self.launch_button.setObjectName("LaunchButton")
-        self.launch_button.setFixedSize(128, 62)
+
+        self.launch_button.setIcon(
+            QIcon(str(
+                Path(__file__).parent.parent
+                / "resources" / "icons" / "launch.png"
+            ))
+        )
+
+        self.launch_button.setIconSize(QSize(128, 70))
+        self.launch_button.setFixedSize(128, 70)
         self.launch_button.clicked.connect(self.launch_game)
         self.launch_button.setProperty("mode", "launch")
+
+        self.launch_button.installEventFilter(self)
 
         main_layout.addWidget(
             self.launch_button,
@@ -225,6 +238,8 @@ class LauncherWindow(QMainWindow):
         self.settings_button.setIconSize(QSize(48, 48))
         self.settings_button.setFixedSize(48, 48)
 
+        self.settings_button.installEventFilter(self)
+
         bottom_layout.addWidget(self.settings_button)
 
         main_layout.addLayout(bottom_layout)
@@ -248,7 +263,7 @@ class LauncherWindow(QMainWindow):
                 background-color: #303030;
                 border-radius: 16px;
 
-                border: 1px solid #A000D8;
+                border: 1.5px solid #101010;
                 border-radius: 16px;
             }
 
@@ -294,45 +309,11 @@ class LauncherWindow(QMainWindow):
             }
 
             QPushButton#LaunchButton[mode="launch"] {
-                background-color: qlineargradient(
-                    x1: 0, y1: 0,
-                    x2: 1, y2: 1,
-                    stop: 0 #D000FF,
-                    stop: 1 #A000D8
-                );
-
-                color: white;
-                font-size: 18pt;
-                font-weight: bold;
-
-                border: 2px solid #E04AFF;
-                border-radius: 10px;
-                padding: 5px;
+                background-color: transparent;
             }
 
             QPushButton#LaunchButton[mode="close"] {
-                background-color: qlineargradient(
-                    x1: 0, y1: 0,
-                    x2: 1, y2: 1,
-                    stop: 0 #FF3333,
-                    stop: 1 #B00000
-                );
-
-                color: white;
-                font-size: 18pt;
-                font-weight: bold;
-
-                border: 2px solid #FF6666;
-                border-radius: 10px;
-                padding: 5px;
-            }
-
-            QPushButton#LaunchButton:hover {
-                border: 2px solid white;
-            }
-
-            QPushButton#LaunchButton:pressed {
-                padding-top: 8px;
+                background-color: transparent;
             }
 
             QLabel#ViewLabel {
@@ -389,12 +370,10 @@ class LauncherWindow(QMainWindow):
                 background-color: transparent;
                 border: none;
                 padding 0px;
-                margin: 0px;
             }
 
             QPushButton#SettingsButton:hover {
-                background-color: rgba(255, 255, 255, 20);
-                border-radius: 6px;
+                background-color: transparent;
             }
 
             QPushButton#SettingsButton:pressed {
@@ -432,7 +411,12 @@ class LauncherWindow(QMainWindow):
             self.overlay_active = False
             self.view_selector.setEnabled(True)
 
-            self.launch_button.setText("LAUNCH")
+            self.launch_button.setIcon(
+                QIcon(str(
+                    Path(__file__).parent.parent
+                    / "resources" / "icons" / "launch.png"
+                ))
+            )
             self.status_label.setText("Overlay closed")
             self.launch_button.setProperty("mode", "launch")
             self.launch_button.style().unpolish(self.launch_button)
@@ -454,7 +438,12 @@ class LauncherWindow(QMainWindow):
 
     def show_error(self, message):
         self.launch_button.setEnabled(True)
-        self.launch_button.setText("LAUNCH")
+        self.launch_button.setIcon(
+            QIcon(str(
+                Path(__file__).parent.parent
+                / "resources" / "icons" / "launch.png"
+            ))
+        )
 
         self.status_label.setText("Launch failed")
 
@@ -484,31 +473,56 @@ class LauncherWindow(QMainWindow):
         # Update button state
         self.overlay_active = True
         self.view_selector.setEnabled(False)
-        self.launch_button.setText("CLOSE")
+        self.launch_button.setIcon(
+            QIcon(str(
+                Path(__file__).parent.parent
+                / "resources" / "icons" / "close.png"
+            ))
+        )
         self.launch_button.setProperty("mode", "close")
         self.launch_button.style().unpolish(self.launch_button)
         self.launch_button.style().polish(self.launch_button)
         self.launch_button.update()
 
     def eventFilter(self, watched, event):
-        if watched == self.view_selector and self.overlay_active:
+        # View Mode tooltip
+        if watched == getattr(self, "view_selector", None) and self.overlay_active:
 
-            if event.type() == event.Type.Enter:
+            if event.type() == QEvent.Type.Enter:
                 self.view_tooltip.show()
                 self.update_tooltip_position()
 
-            elif event.type() == event.Type.Leave:
+            elif event.type() == QEvent.Type.Leave:
                 self.view_tooltip.hide()
 
-            elif event.type() == event.Type.MouseMove:
+            elif event.type() == QEvent.Type.MouseMove:
                 self.update_tooltip_position()
+
+        # Button hover effects
+        button_sizes = {}
+
+        settings_button = getattr(self, "settings_button", None)
+        launch_button = getattr(self, "launch_button", None)
+
+        if settings_button is not None:
+            button_sizes[settings_button] = (48, 56)
+        if launch_button is not None:
+            button_sizes[launch_button] = (128, 120)
+
+        if watched in button_sizes:
+
+            normal_size, hover_size = button_sizes[watched]
+
+            if event.type() == QEvent.Type.Enter:
+                watched.setIconSize(QSize(hover_size, hover_size))
+
+            elif event.type() == QEvent.Type.Leave:
+                watched.setIconSize(QSize(normal_size, normal_size))
 
         return super().eventFilter(watched, event)
 
-
     def update_tooltip_position(self):
         cursor_position = QCursor.pos()
-
         self.view_tooltip.move(
             cursor_position.x() + 15,
             cursor_position.y() + 15
