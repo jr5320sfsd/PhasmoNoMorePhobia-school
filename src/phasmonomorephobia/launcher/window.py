@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QMessageBox,
     QFrame,
+    QGraphicsDropShadowEffect
 )
 
 from phasmonomorephobia.launcher.controller import GameController
@@ -101,11 +102,25 @@ class LauncherWindow(QMainWindow):
         self.minimize_button.setFixedSize(15, 15)
         self.minimize_button.clicked.connect(self.showMinimized)
 
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(16)
+        shadow.setOffset(0, 2)
+        shadow.setColor(Qt.GlobalColor.black)
+
+        self.minimize_button.setGraphicsEffect(shadow)
+
         # Close button
         self.close_button = QPushButton("×")
         self.close_button.setObjectName("CloseButton")
         self.close_button.setFixedSize(15, 15)
         self.close_button.clicked.connect(self.close)
+
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(16)
+        shadow.setOffset(0, 2)
+        shadow.setColor(Qt.GlobalColor.black)
+
+        self.close_button.setGraphicsEffect(shadow)
 
         top_bar.addWidget(self.minimize_button)
         top_bar.addWidget(self.close_button)
@@ -228,7 +243,7 @@ class LauncherWindow(QMainWindow):
 
             QPushButton#MinimizeButton {
                 background-color: #FF642E;
-                color: white;
+                color: black;
 
                 font-size: 11pt;
                 font-weight: bold;
@@ -330,6 +345,12 @@ class LauncherWindow(QMainWindow):
             QComboBox#ViewSelector::drop-down {
                 border: none;
                 width: 22px;
+            }
+
+            QComboBox#ViewSelector::down-arrow {
+                image: url("src/phasmonomorephobia/resources/icons/dropdown-arrow.png");
+                width: 12px;
+                height: 8px;
             }
 
             QComboBox#ViewSelector QAbstractItemView {
