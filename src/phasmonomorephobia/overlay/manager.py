@@ -1,14 +1,13 @@
 import ctypes
-
+import win32gui
+import win32con
+import win32process
 from ctypes import wintypes
-
 from PySide6.QtCore import QObject, QTimer
-
 from phasmonomorephobia.overlay.window import OverlayWindow
 
 
 class OverlayManager(QObject):
-
     def __init__(self):
         super().__init__()
 
@@ -122,3 +121,28 @@ class OverlayManager(QObject):
         self.check_timer.stop()
         self.overlay.hide()
         self.game_process_id = None
+    
+    def focus_game(self, process_id):
+        game_window = None
+
+        def callback(hwnd, _):
+            nonlocal game_window
+
+            if not win32gui.IsWindowVisible(hwnd):
+                return
+
+            _, window_pid = win32process.GetWindowThreadProcessId(hwnd)
+
+            if window_pid == process_id:
+                game_window = hwnd
+
+        win32gui.EnumWindows(callback, None)
+
+        if game_window:
+            if win32gui.IsIconic(game_window):
+                win32gui.ShowWindow(
+                    game_window,
+                    win32con.SW_RESTORE
+                )
+
+            win32gui.SetForegroundWindow(game_window)

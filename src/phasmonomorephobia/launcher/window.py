@@ -1,5 +1,5 @@
 from pathlib import Path
-from PySide6.QtCore import Qt, QSize, QEvent
+from PySide6.QtCore import Qt, QSize, QEvent, QTimer
 from PySide6.QtGui import QCursor, QPainterPath, QPen, QFont, QPainter, QIcon
 from PySide6.QtWidgets import (
     QMainWindow,
@@ -483,6 +483,7 @@ class LauncherWindow(QMainWindow):
         self.launch_button.style().unpolish(self.launch_button)
         self.launch_button.style().polish(self.launch_button)
         self.launch_button.update()
+        QTimer.singleShot(1000, lambda: self.overlay_manager.focus_game(process_id))
 
     def eventFilter(self, watched, event):
         # View Mode tooltip
