@@ -59,7 +59,7 @@ class LauncherWindow(QMainWindow):
 
         # Window configuration
         self.setMinimumSize(350, 290)
-        self.resize(350, 290)
+        self.resize(350, 310)
         self.drag_position = None
 
         # Initialize the game controller
@@ -134,8 +134,10 @@ class LauncherWindow(QMainWindow):
             alignment=Qt.AlignmentFlag.AlignHCenter
         )
 
+        main_layout.addSpacing(5)
+
         # View mode section
-        view_label = QLabel("View Mode")
+        view_label = OutlinedLabel("View Mode")
         view_label.setObjectName("ViewLabel")
         view_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
