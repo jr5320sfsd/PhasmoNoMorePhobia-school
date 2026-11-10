@@ -1,6 +1,6 @@
-
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QCursor, QPainterPath, QPen, QFont, QPainter
+from pathlib import Path
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtGui import QCursor, QPainterPath, QPen, QFont, QPainter, QIcon
 from PySide6.QtWidgets import (
     QMainWindow,
     QWidget,
@@ -210,9 +210,20 @@ class LauncherWindow(QMainWindow):
         bottom_layout = QHBoxLayout()
         bottom_layout.addStretch()
 
-        self.settings_button = QPushButton("⚙")
+        self.settings_button = QPushButton("")
         self.settings_button.setObjectName("SettingsButton")
         self.settings_button.setFixedSize(42, 42)
+
+        icon_path = (
+            Path(__file__).parent.parent
+            / "resources"
+            / "icons"
+            / "settings.png"
+        )
+
+        self.settings_button.setIcon(QIcon(str(icon_path)))
+        self.settings_button.setIconSize(QSize(48, 48))
+        self.settings_button.setFixedSize(48, 48)
 
         bottom_layout.addWidget(self.settings_button)
 
@@ -375,18 +386,15 @@ class LauncherWindow(QMainWindow):
             }
 
             QPushButton#SettingsButton {
-                background-color: #151515;
-                color: black;
-
-                font-size: 25pt;
-
+                background-color: transparent;
                 border: none;
-                border-radius: 10px;
+                padding 0px;
+                margin: 0px;
             }
 
             QPushButton#SettingsButton:hover {
-                background-color: #454545;
-                color: white;
+                background-color: rgba(255, 255, 255, 20);
+                border-radius: 6px;
             }
 
             QPushButton#SettingsButton:pressed {
